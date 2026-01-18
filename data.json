@@ -1,0 +1,58 @@
+{
+  "usuarios": [
+    {
+      "id": 1,
+      "nombre": "kluiverth",
+      "apellido": "Ureña",
+      "email": "kluiverthu@gmail.com",
+      "password": "be2b5b0a68de0bad8fbfdc3db379d926fa02370db44a2eb3fd18dccbb9d7705a",
+      "creado_en": "2026-01-18T05:54:51.189Z"
+    }
+  ],
+  "habitos": [
+    {
+      "id": 1,
+      "usuario_id": 1,
+      "nombre": "espertar a las 8:30",
+      "descripcion": "Desayunar maximo hasta las 9 AM",
+      "frecuencia": "diario",
+      "color": "#6366f1",
+      "creado_en": "2026-01-18T05:55:55.880Z"
+    },
+    {
+      "id": 2,
+      "usuario_id": 1,
+      "nombre": "DORMIR MINIMO 7:30 HORAS AL DIA ",
+      "descripcion": "",
+      "frecuencia": "diario",
+      "color": "#6366f1",
+      "creado_en": "2026-01-18T05:56:30.365Z"
+    },
+    {
+      "id": 3,
+      "usuario_id": 1,
+      "nombre": "Comer 2300 calorias diarias ",
+      "descripcion": "Como minimo 700 calorias en el desayuno hasta 1200 y lo demas distribuido durante el dia",
+      "frecuencia": "diario",
+      "color": "#64f2da",
+      "creado_en": "2026-01-18T05:57:42.661Z"
+    },
+    {
+      "id": 4,
+      "usuario_id": 1,
+      "nombre": "TERMINAR EL PROYECTO PARA EL DIA LUNES",
+      "descripcion": "tiempo de creacion del proyecto 5 horas",
+      "frecuencia": "diario",
+      "color": "#f28064",
+      "creado_en": "2026-01-18T05:58:42.069Z"
+    }
+  ],
+  "registros": [
+    {
+      "id": 1,
+      "habito_id": 4,
+      "fecha": "2026-01-18",
+      "completado": true
+    }
+  ]
+}
