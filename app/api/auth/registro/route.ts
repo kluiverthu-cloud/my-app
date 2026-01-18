@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const usuarioExistente = db.usuarios.buscarPorEmail(email)
+    const usuarioExistente = await db.usuarios.buscarPorEmail(email)
     if (usuarioExistente) {
       return NextResponse.json(
         { error: 'El email ya esta registrado' },
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     const hashedPassword = await hashPassword(password)
-    const usuarioId = db.usuarios.crear(nombre, apellido, email, hashedPassword)
+    const usuarioId = await db.usuarios.crear(nombre, apellido, email, hashedPassword)
     const token = await createToken({ id: usuarioId, email })
 
     return NextResponse.json({

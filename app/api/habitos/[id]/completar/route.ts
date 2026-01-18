@@ -24,7 +24,7 @@ export async function POST(
 
     const { id } = await params
     const habitoId = parseInt(id)
-    const habito = db.habitos.obtenerPorId(habitoId, usuarioId)
+    const habito = await db.habitos.obtenerPorId(habitoId, usuarioId)
 
     if (!habito) {
       return NextResponse.json({ error: 'Habito no encontrado' }, { status: 404 })
@@ -33,7 +33,7 @@ export async function POST(
     const { fecha, completado } = await request.json()
     const fechaHoy = fecha || new Date().toISOString().split('T')[0]
 
-    db.habitos.marcarCompletado(habitoId, fechaHoy, completado !== false)
+    await db.habitos.marcarCompletado(habitoId, fechaHoy, completado !== false)
 
     return NextResponse.json({
       mensaje: completado !== false ? 'Habito marcado como completado' : 'Habito desmarcado',

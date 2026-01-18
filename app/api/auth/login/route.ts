@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const usuario = db.usuarios.buscarPorEmail(email)
+    const usuario = await db.usuarios.buscarPorEmail(email)
     if (!usuario) {
       return NextResponse.json(
         { error: 'Credenciales incorrectas' },

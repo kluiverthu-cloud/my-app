@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     }
 
     const fecha = new Date().toISOString().split('T')[0]
-    const habitos = db.habitos.obtenerPorUsuario(usuarioId, fecha)
+    const habitos = await db.habitos.obtenerPorUsuario(usuarioId, fecha)
 
     return NextResponse.json(habitos)
   } catch (error) {
@@ -45,8 +45,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const habitoId = db.habitos.crear(usuarioId, nombre, descripcion, frecuencia, color)
-    const habito = db.habitos.obtenerPorId(habitoId, usuarioId)
+    const habitoId = await db.habitos.crear(usuarioId, nombre, descripcion, frecuencia, color)
+    const habito = await db.habitos.obtenerPorId(habitoId, usuarioId)
 
     return NextResponse.json({
       mensaje: 'Habito creado exitosamente',

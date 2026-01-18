@@ -23,7 +23,7 @@ export async function GET(
     }
 
     const { id } = await params
-    const habito = db.habitos.obtenerPorId(parseInt(id), usuarioId)
+    const habito = await db.habitos.obtenerPorId(parseInt(id), usuarioId)
 
     if (!habito) {
       return NextResponse.json({ error: 'Habito no encontrado' }, { status: 404 })
@@ -48,7 +48,7 @@ export async function PUT(
 
     const { id } = await params
     const habitoId = parseInt(id)
-    const habitoExistente = db.habitos.obtenerPorId(habitoId, usuarioId)
+    const habitoExistente = await db.habitos.obtenerPorId(habitoId, usuarioId)
 
     if (!habitoExistente) {
       return NextResponse.json({ error: 'Habito no encontrado' }, { status: 404 })
@@ -56,7 +56,7 @@ export async function PUT(
 
     const { nombre, descripcion, frecuencia, color } = await request.json()
 
-    db.habitos.actualizar(
+    await db.habitos.actualizar(
       habitoId,
       usuarioId,
       nombre || habitoExistente.nombre,
@@ -65,7 +65,7 @@ export async function PUT(
       color || habitoExistente.color
     )
 
-    const habitoActualizado = db.habitos.obtenerPorId(habitoId, usuarioId)
+    const habitoActualizado = await db.habitos.obtenerPorId(habitoId, usuarioId)
 
     return NextResponse.json({
       mensaje: 'Habito actualizado exitosamente',
@@ -89,13 +89,13 @@ export async function DELETE(
 
     const { id } = await params
     const habitoId = parseInt(id)
-    const habito = db.habitos.obtenerPorId(habitoId, usuarioId)
+    const habito = await db.habitos.obtenerPorId(habitoId, usuarioId)
 
     if (!habito) {
       return NextResponse.json({ error: 'Habito no encontrado' }, { status: 404 })
     }
 
-    db.habitos.eliminar(habitoId, usuarioId)
+    await db.habitos.eliminar(habitoId, usuarioId)
 
     return NextResponse.json({ mensaje: 'Habito eliminado exitosamente' })
   } catch (error) {

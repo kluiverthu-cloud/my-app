@@ -1,12 +1,19 @@
 import { SignJWT, jwtVerify } from 'jose'
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'mi_secreto_super_seguro_12345'
-)
+const jwtSecret = process.env.JWT_SECRET
+if (!jwtSecret) {
+  throw new Error('JWT_SECRET environment variable is required')
+}
+const SECRET = new TextEncoder().encode(jwtSecret)
+
+const passwordSalt = process.env.PASSWORD_SALT
+if (!passwordSalt) {
+  throw new Error('PASSWORD_SALT environment variable is required')
+}
 
 export async function hashPassword(password: string): Promise<string> {
   const encoder = new TextEncoder()
-  const data = encoder.encode(password + 'salt_seguro_123')
+  const data = encoder.encode(password + passwordSalt)
   const hashBuffer = await crypto.subtle.digest('SHA-256', data)
   const hashArray = Array.from(new Uint8Array(hashBuffer))
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')

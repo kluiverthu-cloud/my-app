@@ -1,7 +1,4 @@
-import fs from 'fs'
-import path from 'path'
-
-const DB_PATH = path.join(process.cwd(), 'data.json')
+import { supabaseAdmin } from './supabase'
 
 interface Usuario {
   id: number
@@ -29,126 +26,150 @@ interface RegistroHabito {
   completado: boolean
 }
 
-interface Database {
-  usuarios: Usuario[]
-  habitos: Habito[]
-  registros: RegistroHabito[]
-}
-
-const getDB = (): Database => {
-  if (!fs.existsSync(DB_PATH)) {
-    const initial: Database = { usuarios: [], habitos: [], registros: [] }
-    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2))
-    return initial
-  }
-  const data = fs.readFileSync(DB_PATH, 'utf-8')
-  return JSON.parse(data)
-}
-
-const saveDB = (db: Database) => {
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2))
-}
-
 export const db = {
   usuarios: {
-    crear: (nombre: string, apellido: string, email: string, password: string): number => {
-      const database = getDB()
-      const id = database.usuarios.length > 0
-        ? Math.max(...database.usuarios.map(u => u.id)) + 1
-        : 1
-      database.usuarios.push({
-        id,
-        nombre,
-        apellido,
-        email,
-        password,
-        creado_en: new Date().toISOString()
-      })
-      saveDB(database)
-      return id
+    crear: async (nombre: string, apellido: string, email: string, password: string): Promise<number> => {
+      const { data, error } = await supabaseAdmin
+        .from('usuarios')
+        .insert({
+          nombre,
+          apellido,
+          email,
+          password,
+          creado_en: new Date().toISOString()
+        })
+        .select('id')
+        .single()
+
+      if (error) throw error
+      return data.id
     },
-    buscarPorEmail: (email: string): Usuario | undefined => {
-      const database = getDB()
-      return database.usuarios.find(u => u.email === email)
+
+    buscarPorEmail: async (email: string): Promise<Usuario | null> => {
+      const { data, error } = await supabaseAdmin
+        .from('usuarios')
+        .select('*')
+        .eq('email', email)
+        .single()
+
+      if (error && error.code !== 'PGRST116') throw error
+      return data
     },
-    buscarPorId: (id: number): Omit<Usuario, 'password'> | undefined => {
-      const database = getDB()
-      const user = database.usuarios.find(u => u.id === id)
-      if (!user) return undefined
-      const { password, ...rest } = user
-      return rest
+
+    buscarPorId: async (id: number): Promise<Omit<Usuario, 'password'> | null> => {
+      const { data, error } = await supabaseAdmin
+        .from('usuarios')
+        .select('id, nombre, apellido, email, creado_en')
+        .eq('id', id)
+        .single()
+
+      if (error && error.code !== 'PGRST116') throw error
+      return data
     }
   },
+
   habitos: {
-    crear: (usuario_id: number, nombre: string, descripcion: string, frecuencia: string, color: string): number => {
-      const database = getDB()
-      const id = database.habitos.length > 0
-        ? Math.max(...database.habitos.map(h => h.id)) + 1
-        : 1
-      database.habitos.push({
-        id,
-        usuario_id,
-        nombre,
-        descripcion: descripcion || '',
-        frecuencia: frecuencia || 'diario',
-        color: color || '#6366f1',
-        creado_en: new Date().toISOString()
-      })
-      saveDB(database)
-      return id
+    crear: async (usuario_id: number, nombre: string, descripcion: string, frecuencia: string, color: string): Promise<number> => {
+      const { data, error } = await supabaseAdmin
+        .from('habitos')
+        .insert({
+          usuario_id,
+          nombre,
+          descripcion: descripcion || '',
+          frecuencia: frecuencia || 'diario',
+          color: color || '#6366f1',
+          creado_en: new Date().toISOString()
+        })
+        .select('id')
+        .single()
+
+      if (error) throw error
+      return data.id
     },
-    obtenerPorUsuario: (usuario_id: number, fecha: string) => {
-      const database = getDB()
-      const habitos = database.habitos.filter(h => h.usuario_id === usuario_id)
-      return habitos.map(h => {
-        const registro = database.registros.find(
-          r => r.habito_id === h.id && r.fecha === fecha
-        )
+
+    obtenerPorUsuario: async (usuario_id: number, fecha: string) => {
+      const { data: habitos, error: habitosError } = await supabaseAdmin
+        .from('habitos')
+        .select('*')
+        .eq('usuario_id', usuario_id)
+
+      if (habitosError) throw habitosError
+
+      const { data: registros, error: registrosError } = await supabaseAdmin
+        .from('registros')
+        .select('*')
+        .eq('fecha', fecha)
+        .in('habito_id', habitos?.map(h => h.id) || [])
+
+      if (registrosError) throw registrosError
+
+      return (habitos || []).map(h => {
+        const registro = (registros || []).find(r => r.habito_id === h.id)
         return {
           ...h,
           completado_hoy: registro ? (registro.completado ? 1 : 0) : 0
         }
       })
     },
-    obtenerPorId: (id: number, usuario_id: number) => {
-      const database = getDB()
-      return database.habitos.find(h => h.id === id && h.usuario_id === usuario_id)
+
+    obtenerPorId: async (id: number, usuario_id: number): Promise<Habito | null> => {
+      const { data, error } = await supabaseAdmin
+        .from('habitos')
+        .select('*')
+        .eq('id', id)
+        .eq('usuario_id', usuario_id)
+        .single()
+
+      if (error && error.code !== 'PGRST116') throw error
+      return data
     },
-    actualizar: (id: number, usuario_id: number, nombre: string, descripcion: string, frecuencia: string, color: string) => {
-      const database = getDB()
-      const index = database.habitos.findIndex(h => h.id === id && h.usuario_id === usuario_id)
-      if (index !== -1) {
-        database.habitos[index] = { ...database.habitos[index], nombre, descripcion, frecuencia, color }
-        saveDB(database)
-        return true
-      }
-      return false
+
+    actualizar: async (id: number, usuario_id: number, nombre: string, descripcion: string, frecuencia: string, color: string): Promise<boolean> => {
+      const { error } = await supabaseAdmin
+        .from('habitos')
+        .update({ nombre, descripcion, frecuencia, color })
+        .eq('id', id)
+        .eq('usuario_id', usuario_id)
+
+      if (error) throw error
+      return true
     },
-    eliminar: (id: number, usuario_id: number) => {
-      const database = getDB()
-      const index = database.habitos.findIndex(h => h.id === id && h.usuario_id === usuario_id)
-      if (index !== -1) {
-        database.habitos.splice(index, 1)
-        database.registros = database.registros.filter(r => r.habito_id !== id)
-        saveDB(database)
-        return true
-      }
-      return false
+
+    eliminar: async (id: number, usuario_id: number): Promise<boolean> => {
+      await supabaseAdmin
+        .from('registros')
+        .delete()
+        .eq('habito_id', id)
+
+      const { error } = await supabaseAdmin
+        .from('habitos')
+        .delete()
+        .eq('id', id)
+        .eq('usuario_id', usuario_id)
+
+      if (error) throw error
+      return true
     },
-    marcarCompletado: (habito_id: number, fecha: string, completado: boolean) => {
-      const database = getDB()
-      const index = database.registros.findIndex(
-        r => r.habito_id === habito_id && r.fecha === fecha
-      )
-      if (index !== -1) {
-        database.registros[index].completado = completado
+
+    marcarCompletado: async (habito_id: number, fecha: string, completado: boolean): Promise<void> => {
+      const { data: existing } = await supabaseAdmin
+        .from('registros')
+        .select('id')
+        .eq('habito_id', habito_id)
+        .eq('fecha', fecha)
+        .single()
+
+      if (existing) {
+        await supabaseAdmin
+          .from('registros')
+          .update({ completado })
+          .eq('habito_id', habito_id)
+          .eq('fecha', fecha)
       } else {
-        const id = database.registros.length > 0
-          ? Math.max(...database.registros.map(r => r.id)) + 1
-          : 1
-        database.registros.push({ id, habito_id, fecha, completado })
+        await supabaseAdmin
+          .from('registros')
+          .insert({ habito_id, fecha, completado })
       }
-      saveDB(database)
     }
   }
 }
